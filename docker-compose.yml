@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # MySQL Database Service
+  mysql:
+    image: mysql:8.0
+    container_name: video_rental_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: video_rental_db
+      MYSQL_USER: rental_user
+      MYSQL_PASSWORD: rental_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - video_rental_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Spring Boot Application Service (Optional - uncomment to use)
+  # video_rental_app:
+  #   build: .
+  #   container_name: video_rental_app
+  #   environment:
+  #     SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/video_rental_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+  #     SPRING_DATASOURCE_USERNAME: rental_user
+  #     SPRING_DATASOURCE_PASSWORD: rental_password
+  #   ports:
+  #     - "8080:8080"
+  #   depends_on:
+  #     mysql:
+  #       condition: service_healthy
+  #   networks:
+  #     - video_rental_network
+
+volumes:
+  mysql_data:
+
+networks:
+  video_rental_network:
+    driver: bridge

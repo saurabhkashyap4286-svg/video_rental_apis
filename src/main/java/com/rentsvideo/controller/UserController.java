@@ -1,10 +1,12 @@
 package com.rentsvideo.controller;
 
-import com.rentsvideo.dto.UserLoginResponse;
+import com.rentsvideo.dto.AuthResponse;
+import com.rentsvideo.dto.UserLoginRequest;
 import com.rentsvideo.dto.UserRegistrationRequest;
 import com.rentsvideo.dto.UserRegistrationResponse;
 import com.rentsvideo.entity.User;
 import com.rentsvideo.exception.UnauthorizedException;
+import com.rentsvideo.security.JwtService;
 import com.rentsvideo.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;
+    private final JwtService jwtService;
 
     /**
      * Public endpoint: Register a new user
@@ -28,23 +31,25 @@ public class UserController {
     }
 
     /**
-     * Public endpoint: Login user (returns user details if Basic Auth is valid)
-     * GET /api/auth/login
+     * Public endpoint: Login user and receive JWT token
+     * POST /api/auth/login
      */
-    @GetMapping("/login")
-    public ResponseEntity<UserLoginResponse> login(@RequestParam String email, @RequestParam String password) {
-        User user = userService.getUserByEmail(email);
-        
-        if (!userService.validatePassword(user, password)) {
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(@RequestBody UserLoginRequest request) {
+        User user = userService.getUserByEmail(request.getEmail());
+
+        if (!userService.validatePassword(user, request.getPassword())) {
             throw new UnauthorizedException("Invalid email or password");
         }
 
-        UserLoginResponse response = new UserLoginResponse(
+        String token = jwtService.generateToken(user);
+        AuthResponse response = new AuthResponse(
+                token,
                 user.getId(),
                 user.getEmail(),
                 user.getFirstName(),
                 user.getLastName(),
-                user.getRole().toString(),
+                user.getRole().name(),
                 "Login successful"
         );
 
